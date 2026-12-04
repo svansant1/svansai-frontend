@@ -21,6 +21,10 @@ export async function logPageView(params: {
     },
   ]);
 
+  if (!error) {
+    try { localStorage.setItem("svansai-counted-visitor:" + params.visitorId, "1"); } catch { /* Storage can be blocked. */ }
+  }
+
   if (error) {
     // If visitor_id column doesn't exist yet, fall back to session_id only
     if (error.message?.includes("visitor_id")) {
@@ -44,48 +48,22 @@ export async function logPageView(params: {
 // ─── Check if this visitor has been counted before ───────────────────────────
 export async function hasVisitorBeenCounted(visitorId: string): Promise<boolean> {
   try {
-    const { data, error } = await supabase
-      .from("page_views")
-      .select("id")
-      .eq("visitor_id", visitorId)
-      .limit(1);
-
-    if (error) return false; // column missing — treat as not counted
-    return (data?.length ?? 0) > 0;
+    return localStorage.getItem("svansai-counted-visitor:" + visitorId) === "1";
   } catch {
     return false;
   }
 }
 
-// ─── Get total unique visitor count ──────────────────────────────────────────
+// Only an aggregate leaves the server; no visitor IDs or account details are public.
 export async function getTotalViews(): Promise<number> {
-  // Try unique visitor count first
   try {
-    const { data, error } = await supabase
-      .from("page_views")
-      .select("visitor_id")
-      .not("visitor_id", "is", null);
-
-    if (!error && data) {
-      // Count unique visitor_ids
-      const unique = new Set(data.map((r) => r.visitor_id)).size;
-      return unique;
-    }
+    const response = await fetch("/api/engagement/views");
+    if (!response.ok) return 0;
+    const { count } = await response.json();
+    return Number.isSafeInteger(count) && count >= 0 ? count : 0;
   } catch {
-    // fall through
-  }
-
-  // Fallback — just count total rows if visitor_id not available
-  const { count, error } = await supabase
-    .from("page_views")
-    .select("*", { count: "exact", head: true });
-
-  if (error) {
-    console.error("GET_TOTAL_VIEWS_ERROR:", error);
     return 0;
   }
-
-  return count ?? 0;
 }
 
 // ─── Submit per-message feedback ─────────────────────────────────────────────

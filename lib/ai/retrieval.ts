@@ -1,5 +1,5 @@
 import type { RetrievalItem } from "@/lib/ai/types";
-import { supabase } from "@/lib/supabase";
+import { serverDatabase } from "@/lib/db/server";
 import { getLearnedKnowledge } from "@/lib/ai/knowledge-learning";
 
 type KnowledgeRow = {
@@ -276,7 +276,7 @@ async function getSystemKnowledge(query: string): Promise<RetrievalItem[]> {
 
 async function getSupabaseKnowledge(query: string): Promise<RetrievalItem[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await serverDatabase()
       .from("knowledge")
       .select("id,title,source,snippet,tags,created_at")
       .limit(200);

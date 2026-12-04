@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { serverDatabase } from "@/lib/db/server";
 import type { ChatMessage, QuestionType, RetrievalItem } from "@/lib/ai/types";
 
 type LearnedKnowledgeRow = {
@@ -42,7 +42,7 @@ function scoreMatch(query: string, text: string, tags: string[] = []): number {
 
 export async function getLearnedKnowledge(query: string): Promise<RetrievalItem[]> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await serverDatabase()
       .from("learned_knowledge")
       .select("id,title,category,summary,source,confidence,tags,usage_count")
       .eq("verified", true)
@@ -95,7 +95,7 @@ export async function queueLearningNeed(params: {
   if (!question) return;
 
   try {
-    const { data } = await supabase
+    const { data } = await serverDatabase()
       .from("learning_queue")
       .select("id,status")
       .eq("question", question)
@@ -104,7 +104,7 @@ export async function queueLearningNeed(params: {
 
     if ((data?.length ?? 0) > 0) return;
 
-    await supabase.from("learning_queue").insert({
+    await serverDatabase().from("learning_queue").insert({
       question,
       category: params.questionType,
       reason: params.reason,
@@ -134,7 +134,7 @@ export async function storeLearnedFallback(params: {
   const confidence = params.confidence ?? 0.72;
 
   try {
-    const { data } = await supabase
+    const { data } = await serverDatabase()
       .from("learned_knowledge")
       .select("id,usage_count")
       .eq("title", title)
@@ -144,7 +144,7 @@ export async function storeLearnedFallback(params: {
     if ((data?.length ?? 0) > 0) {
       const existing = data![0] as { id: string; usage_count?: number | null };
 
-      await supabase
+      await serverDatabase()
         .from("learned_knowledge")
         .update({
           summary,
@@ -157,7 +157,7 @@ export async function storeLearnedFallback(params: {
         })
         .eq("id", existing.id);
     } else {
-      await supabase.from("learned_knowledge").insert({
+      await serverDatabase().from("learned_knowledge").insert({
         title,
         category: params.questionType,
         summary,
@@ -170,7 +170,7 @@ export async function storeLearnedFallback(params: {
       });
     }
 
-    await supabase
+    await serverDatabase()
       .from("learning_queue")
       .update({
         status: "learned",
@@ -314,7 +314,7 @@ async function upsertLearnedKnowledge(params: {
   source: string;
   learnedFrom: string;
 }): Promise<void> {
-  const { data } = await supabase
+  const { data } = await serverDatabase()
     .from("learned_knowledge")
     .select("id,usage_count")
     .eq("title", params.title)
@@ -324,7 +324,7 @@ async function upsertLearnedKnowledge(params: {
   if ((data?.length ?? 0) > 0) {
     const existing = data![0] as { id: string; usage_count?: number | null };
 
-    await supabase
+    await serverDatabase()
       .from("learned_knowledge")
       .update({
         summary: params.summary,
@@ -340,7 +340,7 @@ async function upsertLearnedKnowledge(params: {
     return;
   }
 
-  await supabase.from("learned_knowledge").insert({
+  await serverDatabase().from("learned_knowledge").insert({
     title: params.title,
     category: params.category,
     summary: params.summary,
