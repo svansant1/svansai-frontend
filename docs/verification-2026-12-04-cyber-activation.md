@@ -44,5 +44,21 @@ Do not disable RLS or restore anonymous table grants. Keep the visitor-count end
 
 ## Deployment
 
-Pending: publish reviewed code, merge only the Cyber Lab feature flag into Render configuration, verify the resulting live commit and anonymous denial.
+Published application commit `0491a3b5d3276de4397f341e7e54c1d0276386d4`.
+Merged only `SVANSAI_ADMIN_CYBER_MODE_ENABLED=1` into existing Render environment variables (replace=false).
+The code push used [skip render] so the configuration update produced one controlled deployment.
+Render deployment `dep-dc95b28m7kps73fdphtg` reached live at 2026-12-04T05:56:13Z with that exact commit.
+
+Live checks passed:
+
+- Homepage HTTP 200.
+- Owner status reports featureEnabled=true, while anonymous owner=false and unlocked=false.
+- Readiness HTTP 200; owner configuration and all seven Cyber core tables reachable.
+- Isolated execution remains unavailable; real-device adapter remains unimplemented.
+- Visitor endpoint HTTP 200 with only the aggregate count (296 at verification).
+- Anonymous project, jobs, and Labs requests rejected with 401.
+- Forged Cyber chat and mode requests rejected with 403, no owner cookie issued.
+- Anonymous direct REST reads of all 13 protected tables rejected; PostgreSQL permission code 42501 confirmed, not an invalid-key error.
+- No retained privacy/core test conversations or visitor fixtures.
+
 The owner must unlock and choose Turn ON in their own browser; no owner password or browser session is collected by this verification.
